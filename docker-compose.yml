@@ -5,5 +5,5 @@ services:
     volumes:
       - /storage/bolidozor:/storage/bolidozor
       - ./src:/app
-    container_name: rmob-multigen
+    container_name: bolidozor-rmob
     restart: always
