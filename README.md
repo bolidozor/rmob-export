@@ -40,6 +40,12 @@ Multigen can be automatically launched from system cron with:
 
   */10 * * * * cd /home/<data>/rmob-export/; python3 multigen.py
 
+On bh.astro.cz it runs in Docker (`docker-compose.yml`) and only generates the files. The upload to the FTP server is done by `ftp_upload.sh` from cron:
+
+    */8 * * * * /data/bolidozor/rmob-export/ftp_upload.sh
+
+The login is read from `ftp.env` next to the script. Copy `ftp.env.example` and fill it in, the file is ignored by git.
+
 
 ## FAQ
 

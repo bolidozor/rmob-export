@@ -42,7 +42,7 @@ if __name__ == "__main__":
 								rmob.parseMonthData()
 								rmob.getRmobTxt()
 								rmob.getRmobPlot()
-								rmob.rmobupload()
+								# FTP upload is done by ftp_upload.sh from cron
 								print("done :::::::::::::::::::")
 							except Exception as e:
 								print(">>", e)

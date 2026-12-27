@@ -1,2 +1,4 @@
 /out/*
 *.pyc
+ftp.env
+*.backup
