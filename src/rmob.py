@@ -94,6 +94,7 @@ class rmob():
         return observatorys
 
     def getStations(self):
+        self.configFiles = []
         stations = os.listdir("/storage/bolidozor/"+self.genObservatory)
         for station in sorted(stations):
             if not "." in station:
