@@ -66,6 +66,10 @@ class rmob():
 
     def setActual(self, actual = True):
         self.genActual = actual
+        if actual:
+            now = datetime.datetime.now()
+            self.genYear  = now.year
+            self.genMonth = now.month
 
     def setGenPreferences(self, ObservatoryName = None, StationName = None, GenYear = None, GenMonth = None, GenDay = None):
         if ObservatoryName:
@@ -87,18 +91,23 @@ class rmob():
     def setGenPreferences_stanice(self, stanice):
         self.genStation = stanice
 
-    
+
     #def getStations(self):
     def getObservatorys(self):
         observatorys = sorted(os.listdir("/storage/bolidozor/"))
         return observatorys
 
-    def getStations(self):
-        self.configFiles = []
-        stations = os.listdir("/storage/bolidozor/"+self.genObservatory)
+    def getStations(self, observatory=None):
+        if observatory is None:
+            observatory = self.genObservatory
+        self.configFiles = []  # Clear the list before populating
+        stations = os.listdir("/storage/bolidozor/"+observatory)
         for station in sorted(stations):
             if not "." in station:
-                stations = os.listdir("/storage/bolidozor/"+self.genObservatory+"/"+station)
+                # Filter: station name must start with observatory name (case insensitive)
+                if not station.lower().startswith(observatory.lower()):
+                    continue
+                stations = os.listdir("/storage/bolidozor/"+observatory+"/"+station)
                 if "rmob.cfg" in stations:
                     self.configFiles.append(station)
         return self.configFiles
@@ -109,7 +118,7 @@ class rmob():
         Config = configparser.ConfigParser()
         Config.read(file_path)
         #print Config.get("RmobConfig","stationname")
-        
+
         self.stationName = Config.get("RmobConfig", "stationname")
         self.stationCountry = Config.get("RmobConfig", "country")
         self.stationCity = Config.get("RmobConfig", "city")
@@ -182,7 +191,7 @@ class rmob():
     def getMonthData(self):
         return self.monthData
 
-    
+
     def getRmobTxt(self):
         print("získávání rmox TXT souboru")
         monthDict = {1:'jan', 2:'feb', 3:'mar', 4:'apr', 5:'may', 6:'jun', 
@@ -206,7 +215,7 @@ class rmob():
             mnt,sec = divmod(dd*3600,60)
             deg,mnt = divmod(mnt,60)
             return deg,mnt,sec
-            
+
 
         f.write("[Observer]"+self.stationName+"\n")
         f.write("[Country]"+self.stationCountry+"\n")
@@ -249,7 +258,7 @@ class rmob():
 
         print(monthDataMask)
         print(monthDataMasked)
-        
+
         image_path = '/storage/bolidozor/support/rmob/'+str(self.stationName)+'_'+str(self.genMonth).zfill(2)+str(self.genYear).zfill(2)
 
         dwg = svgwrite.Drawing(image_path+".svg", size=(700,220))
@@ -373,7 +382,7 @@ class rmob():
         if self.genActual:
             dwg.add(dwg.rect(insert=(405+(time.gmtime().tm_mday-1)*8, 16+time.gmtime().tm_hour*8), size=(8, 8), stroke = "white", fill = getColor(monthDataMasked[time.gmtime().tm_hour][self.genDay],np.amax(monthDataMasked))))
 
-    
+
     # Vykresli denni histogram predchoziho dne
         for todayhour in range(24):
             try:
@@ -410,15 +419,43 @@ class rmob():
     def rmobupload(self):
         image_path = '/storage/bolidozor/support/rmob/'+str(self.stationName)+'_'+str(self.genMonth).zfill(2)+str(self.genYear).zfill(2)
         print("upload zahajen")
-        session = ftplib.FTP('217.169.242.217','radiodata','meteor')
+        try:
+            print(f"[DEBUG] Připojuji se na FTP server...")
+            session = ftplib.FTP(os.environ['RMOB_FTP_HOST'], os.environ['RMOB_FTP_USER'], os.environ['RMOB_FTP_PASS'], timeout=10)
+            print(f"[DEBUG] Úspěšně připojen na FTP server")
+            print(f"[DEBUG] FTP odpověď: {session.getwelcome()}")
+        except Exception as e:
+            print(f"[ERROR] Chyba při připojování na FTP: {type(e).__name__}: {e}")
+            return False
 
-        file0 = str(self.stationName)+'_'+str(self.genMonth).zfill(2)+str(self.genYear).zfill(2)+".jpg"
-        file1 = str(self.stationName)+'_'+str(self.genMonth).zfill(2)+str(self.genYear).zfill(2)+"rmob.TXT"
-        print("Upload:", file0)
-        file = open(image_path+'.jpg', 'rb')
-        session.storbinary('STOR /' +file0, file)
-        file = open(image_path+'rmob.TXT', 'rb')
-        session.storbinary('STOR /' +file1, file)
+        try:
+            file0 = str(self.stationName)+'_'+str(self.genMonth).zfill(2)+str(self.genYear).zfill(2)+".jpg"
+            file1 = str(self.stationName)+'_'+str(self.genMonth).zfill(2)+str(self.genYear).zfill(2)+"rmob.TXT"
 
-        file.close()
-        session.quit()
+            print(f"[DEBUG] Nahrávám soubor: {file0}")
+            print(f"[DEBUG] Cesta: {image_path}.jpg")
+
+            file = open(image_path+'.jpg', 'rb')
+            session.storbinary('STOR /' +file0, file)
+            file.close()
+            print(f"[DEBUG] Úspěšně nahrán: {file0}")
+
+            print(f"[DEBUG] Nahrávám soubor: {file1}")
+            print(f"[DEBUG] Cesta: {image_path}rmob.TXT")
+
+            file = open(image_path+'rmob.TXT', 'rb')
+            session.storbinary('STOR /' +file1, file)
+            file.close()
+            print(f"[DEBUG] Úspěšně nahrán: {file1}")
+
+            session.quit()
+            print("upload uspesny")
+            return True
+
+        except Exception as e:
+            print(f"[ERROR] Chyba při uploadu: {type(e).__name__}: {e}")
+            try:
+                session.quit()
+            except:
+                pass
+            return False
