@@ -18,9 +18,9 @@ ZDROJOVA_SLOZKA="/storage/bolidozor/support/rmob/"
 # Log soubor
 LOG_FILE="/var/log/rmob_upload.log"
 
-# Aktuální měsíc a rok
-MESIC=$(date +%m)
-ROK=$(date +%Y)
+# Aktuální měsíc a rok (UTC)
+MESIC=$(date -u +%m)
+ROK=$(date -u +%Y)
 
 # Funkce pro logování
 log_message() {
