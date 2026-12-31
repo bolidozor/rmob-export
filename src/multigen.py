@@ -35,8 +35,8 @@ if __name__ == "__main__":
 						for date, actual in getPeriods(datetime.datetime.now(datetime.timezone.utc)):
 							try:
 								print("Selected station:", station, date.strftime("%Y-%m"))
-								rmob.setGenPreferences(GenYear = date.year, GenMonth = date.month, GenDay = date.day)
 								rmob.setActual(actual)
+								rmob.setGenPreferences(GenYear = date.year, GenMonth = date.month, GenDay = date.day)
 								rmob.setGenPreferences_stanice(str(station))
 								rmob.parseConfigData()
 								rmob.parseMonthData()

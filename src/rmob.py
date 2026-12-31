@@ -20,7 +20,7 @@ from tempfile import TemporaryFile
 class rmob():
     def __init__(self):
         print("Rmob")
-        now = datetime.datetime.now()
+        now = datetime.datetime.now(datetime.timezone.utc)
         self.genYear  = now.year
         self.genMonth = now.month
         self.genDay = now.day
@@ -67,9 +67,10 @@ class rmob():
     def setActual(self, actual = True):
         self.genActual = actual
         if actual:
-            now = datetime.datetime.now()
+            now = datetime.datetime.now(datetime.timezone.utc)
             self.genYear  = now.year
             self.genMonth = now.month
+            self.genDay   = now.day
 
     def setGenPreferences(self, ObservatoryName = None, StationName = None, GenYear = None, GenMonth = None, GenDay = None):
         if ObservatoryName:
@@ -239,6 +240,8 @@ class rmob():
         f.close()
 
     def getRmobPlot(self):
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+
         def decdeg2dms(dd):
             mnt, sec = divmod(dd*3600,60)
             deg, mnt = divmod(mnt, 60)
@@ -295,7 +298,7 @@ class rmob():
         dwg.add(dwg.text(self.stationEmail, insert=(255, 56), fill='#61218f', style = "font-size:12px; font-family:Arial"))
         dwg.add(dwg.text(str(self.genYear) + "_" + str(self.genMonth).zfill(2), insert=(255, 71), fill='#61218f', style = "font-size:12px; font-family:Arial"))
 
-        dwg.add(dwg.text(str(time.gmtime().tm_hour).zfill(2) + ":" + str(time.gmtime().tm_min).zfill(2) + ":" + str(time.gmtime().tm_sec).zfill(2), insert=(60, 161), fill='#61218f', style = "font-size:12px; font-family:Arial"))
+        dwg.add(dwg.text(now_utc.strftime("%H:%M:%S"), insert=(60, 161), fill='#61218f', style = "font-size:12px; font-family:Arial"))
         dwg.add(dwg.text(str(self.genYear).zfill(4) + "-" + str(self.genMonth).zfill(2) + "-" + str(self.genDay).zfill(2), insert=(212, 108), fill='#61218f', style = "font-size:12px; font-family:Arial"))
 
         dwg.add(dwg.text(str("0h UT"), insert=(120, 216), fill='#61218f', style = "font-size:12px; font-family:Arial"))
@@ -379,8 +382,8 @@ class rmob():
                     dwg.add(dwg.line((405+day*8+8, 16+hour*8),(405+day*8, 16+hour*8+8), stroke="black", stroke_width=1.5))
 
     # Oznacit aktualni cas (posledni hodina v ramecku)
-        if self.genActual:
-            dwg.add(dwg.rect(insert=(405+(time.gmtime().tm_mday-1)*8, 16+time.gmtime().tm_hour*8), size=(8, 8), stroke = "white", fill = getColor(monthDataMasked[time.gmtime().tm_hour][self.genDay],np.amax(monthDataMasked))))
+        if self.genActual and (now_utc.year, now_utc.month, now_utc.day) == (self.genYear, self.genMonth, self.genDay):
+            dwg.add(dwg.rect(insert=(405+(self.genDay-1)*8, 16+now_utc.hour*8), size=(8, 8), stroke = "white", fill = getColor(monthDataMasked[now_utc.hour][self.genDay-1],np.amax(monthDataMasked))))
 
 
     # Vykresli denni histogram predchoziho dne
